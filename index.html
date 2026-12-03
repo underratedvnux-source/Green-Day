@@ -376,16 +376,38 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     ["célébrité / influenceur",["celebrity","streamer","youtuber","kol","influencer","influenceur","tiktok","famous","celebre"]],
     ["jeux / metaverse",["game","gaming","nft","metaverse","jeu","jeux","play"]],
     ["communauté",["community","communaute","cto","takeover","holders","family","famille","gm","gn","fam"]],
+    ["crypto / trading",["token","coin","chart","price","buy","sell","liquidity","liquidite","volume","market","trade","trading","bullish","bearish","wallet","solana","ethereum","bitcoin","dex","cap","pump","bonding"]],
+    ["lancement / annonce",["launch","live","announce","announcement","annonce","soon","bientot","today","aujourdhui","new","nouveau","nouvelle"]],
     ["produit / utilité",["utility","utilite","product","produit","app","platform","plateforme","protocol","defi","swap","staking"]]
   ];
   var STOP=("les des une est pas que qui pour dans avec sur par plus mais son ses ces cette comme tout tous elle ils nous vous sont etre avoir fait tres aussi donc encore entre sans sous chez leur leurs meme "+
     "the and for that this with have from your you are was were not but all can will just they them their what when who has had its our out get got now like about more than then into over also been being there here "+
+    "would could should which where while these those because every really still going never always being other another after before first great good much many some such only very even most make made once till today "+
     "https http www com twitter status html amp").split(" ");
-  function analyseX(raw){
+  /* Nettoie le texte copié depuis X : retire les éléments d’interface (Follow, Reply, compteurs, dates…) */
+  function cleanX(raw){
+    var NOISE=/^(follow|following|followers?|abonn[ée]s?|abonnements?|suivre|suivi|posts?|tweets?|replies|reply|r[ée]pondre|reposts?|retweets?|quotes?|likes?|j'aime|views?|vues?|bookmarks?|share|partager|show more|show this thread|afficher plus|translate post|traduire le post|relevant people|trending|highlights|media|articles?|joined .*|a rejoint .*|verified|pinned|[ée]pingl[ée].*|ad|promoted|promoted by .*|more|plus|·|\.\.\.|…)$/i;
+    var out=[];
+    raw.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean).forEach(function(l){
+      if(NOISE.test(l))return;
+      if(/^[\d.,\s]+[kKmM]?$/.test(l))return;
+      if(/^[\d.,]+\s?[kKmM]?\s+(followers?|following|abonn[ée]s?|posts?|views?|vues?|likes?|reposts?|replies|r[ée]ponses?)$/i.test(l))return;
+      if(/^@[A-Za-z0-9_]{1,15}$/.test(l))return;
+      if(/^(\d+[smhd]|[A-Z][a-z]{2} \d{1,2}(, \d{4})?|\d{1,2}:\d{2}.*)$/.test(l))return;
+      out.push(l);
+    });
+    return out.join("\n");
+  }
+  function sentencesOf(raw){
+    return raw.split(/(?<=[.!?])\s+|\n+/).map(function(x){return x.trim();}).filter(function(x){return x.length>=20;});
+  }
+  function snip(x,n){x=String(x);return x.length>n?x.slice(0,n-1)+"…":x;}
+  function analyseX(raw0){
+    var raw=cleanX(raw0);if(raw.length<10)raw=raw0;
     var txt=norm(raw),words=raw.split(/\s+/).filter(Boolean);
     var nW=words.length;
-    var hash=raw.match(/#[\p{L}\p{N}_]+/gu)||[],cash=raw.match(/\$[A-Za-z][A-Za-z0-9]{1,9}\b/g)||[];
-    var urls=raw.match(/https?:\/\/\S+/g)||[],ment=raw.match(/@[A-Za-z0-9_]{1,15}/g)||[];
+    var hash=raw0.match(/#[\p{L}\p{N}_]+/gu)||[],cash=raw0.match(/\$[A-Za-z][A-Za-z0-9]{1,9}\b/g)||[];
+    var urls=raw0.match(/https?:\/\/\S+/g)||[],ment=raw0.match(/@[A-Za-z0-9_]{1,15}/g)||[];
     var emo=raw.match(/\p{Extended_Pictographic}/gu)||[];
     var excl=(raw.match(/!/g)||[]).length;
     var letters=raw.replace(/[^A-Za-zÀ-ÿ]/g,""),caps=letters.length?(raw.replace(/[^A-ZÀ-Ý]/g,"").length/letters.length):0;
@@ -396,19 +418,39 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     hype.sort(function(a,b){return b[1]-a[1];});
     var th=THEMES.map(function(t){var h=hits(t[1],txt);return [t[0],total(h)];}).filter(function(x){return x[1]>0;});
     th.sort(function(a,b){return b[1]-a[1];});
+
+    /* mots récurrents : ce dont parle réellement le texte */
     var freq={};
     (txt.match(/[a-z]{4,}/g)||[]).forEach(function(w){if(STOP.indexOf(w)<0)freq[w]=(freq[w]||0)+1;});
-    var top=Object.keys(freq).filter(function(w){return freq[w]>=2;}).sort(function(a,b){return freq[b]-freq[a];}).slice(0,8);
+    var keys=Object.keys(freq);
+    var top=keys.filter(function(w){return freq[w]>=2;}).sort(function(a,b){return freq[b]-freq[a];}).slice(0,8);
+    if(top.length<4){
+      keys.filter(function(w){return freq[w]===1&&top.indexOf(w)<0;}).sort(function(a,b){return b.length-a.length;}).slice(0,5-top.length).forEach(function(w){top.push(w);});
+    }
+    /* noms propres et comptes cités */
+    var capf={};
+    (raw.match(/\b[A-Z][a-zA-Z0-9]{2,}\b/g)||[]).forEach(function(w){if(STOP.indexOf(norm(w))<0)capf[w]=(capf[w]||0)+1;});
+    var ents=Object.keys(capf).filter(function(w){return capf[w]>=2;}).sort(function(a,b){return capf[b]-capf[a];}).slice(0,5);
+    var mf={};ment.forEach(function(m){mf[m]=(mf[m]||0)+1;});
+    var mens=Object.keys(mf).sort(function(a,b){return mf[b]-mf[a];}).slice(0,4);
+    /* appels à l’action */
+    var ctas=[];
+    (txt.match(/(?<![a-z])(buy|join|follow|retweet|repost|like|dm|click|ape|hold|achetez|rejoignez|rejoins|suivez|cliquez)(?![a-z])/g)||[]).forEach(function(c){if(ctas.indexOf(c)<0)ctas.push(c);});
+    /* passages notables : phrases qui contiennent un signal (promesse, élément concret, alerte) */
+    var notable=sentencesOf(raw).map(function(p){
+      var np=norm(p);return {p:p,n:total(hits(HYPE,np))+total(hits(SCAM,np))+total(hits(GOOD,np))+total(hits(WARN,np))};
+    }).filter(function(x){return x.n>0;}).sort(function(a,b){return b.n-a.n;}).slice(0,3).map(function(x){return snip(x.p,150);});
 
     var nHype=total(hype),nScam=total(scam),nGood=total(good),nWarn=total(warn);
     var dens=nW?(nHype+emo.length*0.5+excl*0.5)/nW:0;
     var ton=dens>0.08||nHype>=4?"très hype / promotionnel":(nGood>nHype&&nGood>=2?"factuel":(dens>0.03||nHype>=2?"enthousiaste":"neutre"));
 
     var sc=50,pos=[],al=[];
-    if(nW<30){al.push("Très peu de texte collé ("+nW+" mots) : l’analyse reste fragile.");sc-=5;}
+    if(nW<30){al.push("Peu de texte exploitable ("+nW+" mots) : l’analyse reste fragile.");sc-=5;}
     if(nGood>=1){sc+=Math.min(18,nGood*5);pos.push("Éléments concrets cités : "+names(good,5).join(", ")+".");}
     else al.push("Aucun élément concret mentionné (produit, équipe, audit, roadmap).");
-    if(th.length){sc+=6;pos.push("Un thème identifiable : "+th[0][0]+".");}else{sc-=8;al.push("Aucun thème ou narrative claire ne ressort.");}
+    if(th.length){sc+=6;pos.push("Un thème identifiable : "+th[0][0]+".");}
+    else if(top.length<3&&nW<15){sc-=6;al.push("Texte trop pauvre pour dégager un thème.");}
     if(nScam>0){sc-=Math.min(30,nScam*12);al.push("Vocabulaire typique d’arnaque ou de farming : "+names(scam,4).join(", ")+".");}
     if(nHype>=4){sc-=Math.min(16,nHype*2);al.push("Beaucoup de promesses de gains / hype : "+names(hype,4).join(", ")+".");}
     if(nWarn>0){sc-=Math.min(20,nWarn*6);al.push("Des mots d’alerte apparaissent dans le texte : "+names(warn,4).join(", ")+".");}
@@ -416,12 +458,16 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     if(dup>=0.3){sc-=10;al.push("Contenu très répétitif ("+Math.round(dup*100)+" % de lignes en double) : possible spam ou bots.");}
     if(excl>=Math.max(6,nW*0.05)){sc-=4;al.push("Beaucoup de points d’exclamation.");}
     if(urls.length>0&&nW>0&&urls.length/nW>0.1){al.push("Beaucoup de liens par rapport au texte.");sc-=3;}
+    if(ctas.length>=3){sc-=3;al.push("Le texte pousse à l’action : "+ctas.slice(0,4).join(", ")+".");}
     if(!al.length)al.push("Aucun signal d’alerte détecté par mots-clés.");
     if(!pos.length)pos.push("Rien de clairement positif détecté.");
     sc=Math.max(0,Math.min(100,Math.round(sc)));
 
+    /* narrative */
     var parts=[];
-    parts.push(th.length?("La narrative tourne autour de : "+th.slice(0,2).map(function(x){return x[0];}).join(" et ")+"."):"Aucune narrative claire ne ressort du texte : pas de thème identifiable.");
+    if(th.length)parts.push("Thème dominant : "+th.slice(0,2).map(function(x){return x[0];}).join(" et ")+".");
+    else if(top.length)parts.push("Pas de thème classique repéré, mais le texte revient surtout sur : "+top.slice(0,5).join(", ")+".");
+    else parts.push("Le texte est trop court ou trop pauvre pour dégager une narrative.");
     parts.push("Le ton est "+ton+".");
     if(nHype>0)parts.push("Arguments de hype repérés : "+names(hype,4).join(", ")+".");
     if(nGood>0)parts.push("Quelques éléments concrets sont évoqués ("+names(good,4).join(", ")+").");
@@ -429,7 +475,23 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     var tags=cash.concat(hash).filter(function(v,i,a){return a.indexOf(v)===i;}).slice(0,5);
     if(tags.length)parts.push("Tags utilisés : "+tags.join(", ")+".");
     var verdict=sc>=65?"Narrative plutôt solide":sc>=40?"Narrative moyenne":"Narrative faible ou risquée";
-    return {score:sc,verdict:verdict,cls:sc>=65?"good":sc>=40?"mid":"bad",ton:ton,narrative:parts.join(" "),mots:top,pos:pos,al:al,
+
+    /* synthèse « ce que dit le texte » (en français, construite à partir de ce qui est détecté) */
+    var msg;
+    if(nScam>0)msg="incite à participer à des opérations de type airdrop / giveaway ou à envoyer un message privé.";
+    else if(nGood>=2&&nGood>=nHype)msg="annonce des éléments concrets sur le projet ("+names(good,3).join(", ")+").";
+    else if(nHype>=2)msg="promeut le coin avec des promesses de hausse ("+names(hype,3).join(", ")+").";
+    else if(th.length)msg="tourne autour du thème « "+th[0][0]+" ».";
+    else msg="parle de "+(top.slice(0,3).join(", ")||"le coin")+".";
+    var syn=["• Le texte "+msg,"• Volume analysé : environ "+nW+" mots"+(lines.length>1?" sur "+lines.length+" lignes":"")+"."];
+    if(top.length)syn.push("• Sujets qui reviennent : "+top.slice(0,6).join(", ")+".");
+    if(ents.length||mens.length)syn.push("• Noms et comptes cités : "+ents.concat(mens).join(", ")+".");
+    if(tags.length)syn.push("• Tags : "+tags.join(", ")+".");
+    if(ctas.length)syn.push("• Appels à l’action : "+ctas.slice(0,5).join(", ")+".");
+    syn.push("• Ton général : "+ton+".");
+    if(notable.length)syn.push("• Passages notables :\n"+notable.map(function(x){return "   « "+x+" »";}).join("\n"));
+
+    return {score:sc,verdict:verdict,cls:sc>=65?"good":sc>=40?"mid":"bad",ton:ton,narrative:parts.join(" "),mots:top,pos:pos,al:al,clean:raw,synthese:syn.join("\n"),
       stats:nW+" mots · "+hash.length+" hashtags · "+cash.length+" cashtags · "+ment.length+" mentions · "+urls.length+" liens · "+emo.length+" emojis. Analyse automatique par mots-clés : elle repère des signaux, elle ne comprend pas le vrai sens des tweets."};
   }
   function isFrench(raw){
@@ -479,14 +541,14 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
   async function summarizeFr(raw){
     var fr=isFrench(raw);
     if(canUseAI()){
-      try{var r=await resumeX(raw);if(r)return {text:r,mode:"Résumé rédigé par l’IA."};}catch(e){}
+      try{var r=await resumeX(raw);if(r)return {text:r,mode:"Résumé rédigé par l’IA.",kind:"ai"};}catch(e){}
     }
     try{
-      var d=await withTimeout(onDevice(raw,fr),45000);
-      if(d&&d.text)return {text:d.text,mode:"Résumé par l’IA intégrée au navigateur"+(d.fr?".":" (en anglais : traduction indisponible).")};
+      var d=await withTimeout(onDevice(raw,fr),25000);
+      if(d&&d.text)return {text:d.text,mode:"Résumé par l’IA intégrée au navigateur"+(d.fr?".":" (en anglais : traduction indisponible)."),kind:d.fr?"device":"extract"};
     }catch(e){}
     var ex=extraits(raw);
-    return {text:ex||"Texte trop court pour en tirer un résumé.",
+    return {kind:"extract",text:ex||"",
       mode:fr?"Extraits clés du texte collé.":"Extraits clés du texte collé, dans leur langue d’origine. Pour un vrai résumé en français sans clé, ouvre la page dans Chrome (IA intégrée) ; sinon, ajoute une clé API."};
   }
   var xRun=0;
@@ -502,12 +564,17 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     fill("xpros",a.pos);fill("xcons",a.al);$("xstats").textContent=a.stats;
     $("xsum").hidden=false;
     var my=++xRun;
-    $("xaitxt").textContent="Résumé en cours…";$("xaimode").textContent="";$("xai").hidden=false;
+    $("xaitxt").textContent=a.synthese;$("xaimode").textContent="Synthèse automatique de ce que dit le texte. Un résumé plus fin est en préparation…";$("xai").hidden=false;
     btn.disabled=true;btn.textContent="Résumé en cours…";
     try{
-      var sm=await summarizeFr(t);
-      if(my===xRun){$("xaitxt").textContent=sm.text;$("xaimode").textContent=sm.mode;}
-    }catch(e){if(my===xRun)$("xaitxt").textContent="Résumé indisponible.";}
+      var sm=await summarizeFr(a.clean);
+      if(my===xRun){
+        if(sm.kind==="extract"){
+          $("xaitxt").textContent=a.synthese+(sm.text?"\n\nExtraits clés du texte :\n"+sm.text:"");
+          $("xaimode").textContent=sm.mode||"Synthèse automatique de ce que dit le texte.";
+        }else{$("xaitxt").textContent=sm.text;$("xaimode").textContent=sm.mode;}
+      }
+    }catch(e){if(my===xRun)$("xaimode").textContent="Synthèse automatique de ce que dit le texte.";}
     finally{if(my===xRun){btn.disabled=false;btn.textContent="Analyser le Twitter";}}
   }
   $("xgo").addEventListener("click",runX);
