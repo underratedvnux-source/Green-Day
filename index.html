@@ -5,41 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Analyseur de coin</title>
 <style>
-:root{--bg:#fafafa;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--line:#e6e6e6;--accent:#1a1a1a;--good:#2f7d4f;--mid:#8a6d1f;--bad:#a63a3a;
+:root{--bg:#f3f2fa;--bg2:#e9e7f7;--card:#fff;--text:#1d1b2e;--muted:#7a7790;--line:#e7e5f2;--accent:#6c5ce7;--accent2:#8e7dff;--good:#1faa6b;--mid:#d9930d;--bad:#e5484d;--shadow:0 6px 24px rgba(60,50,120,.08);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--card:#181818;--text:#ececec;--muted:#8d8d8d;--line:#2a2a2a;--accent:#ececec}}
-:root[data-theme="dark"]{--bg:#111;--card:#181818;--text:#ececec;--muted:#8d8d8d;--line:#2a2a2a;--accent:#ececec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0d16;--bg2:#15132a;--card:#1a1829;--text:#f1f0fa;--muted:#9591b0;--line:#2a2740;--shadow:0 6px 24px rgba(0,0,0,.35);--good:#35d08c;--bad:#ff6b70;--mid:#f0b43c}}
+:root[data-theme="dark"]{--bg:#0e0d16;--bg2:#15132a;--card:#1a1829;--text:#f1f0fa;--muted:#9591b0;--line:#2a2740;--shadow:0 6px 24px rgba(0,0,0,.35);--good:#35d08c;--bad:#ff6b70;--mid:#f0b43c}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:560px;margin:0 auto;padding:28px 16px 40px}
-h1{font-size:1.1rem;font-weight:600;margin:0 0 18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:12px}
-label{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 4px}
-input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font:inherit}
-input:focus{outline:1px solid var(--muted);border-color:var(--muted)}
-button{width:100%;margin-top:12px;padding:10px;border:0;border-radius:4px;background:var(--accent);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
-button:disabled{opacity:.5;cursor:wait}
-button.alt{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:400;margin:0 0 8px}
-.verdict{font-size:1.2rem;font-weight:600;margin:0}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 420px at 50% -80px,var(--bg2),var(--bg));background-color:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:30px 16px 48px}
+h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit}
+button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(108,92,231,.3);transition:transform .1s,opacity .2s}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.6;cursor:wait}
+button.alt{background:var(--bg);color:var(--text);border:1.5px dashed var(--line);box-shadow:none;font-weight:600;margin:0 0 4px;padding:16px}
+.verdict{font-size:1.9rem;font-weight:800;letter-spacing:-.02em;margin:0}
 .good{color:var(--good)}.mid{color:var(--mid)}.bad{color:var(--bad)}
-.meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin:4px 0 10px}
-.meta b{color:var(--text);font-weight:600}
-ul{margin:4px 0 0;padding-left:18px}
-h3{margin:14px 0 2px;font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.note{color:var(--muted);font-size:.8rem}
-#err{color:var(--bad);margin-top:10px;font-size:.9rem}
-#dbg{color:var(--muted);font-size:.78rem;word-break:break-word;margin-top:6px}
-.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.links a{padding:3px 9px;border:1px solid var(--line);border-radius:4px;color:var(--muted);text-decoration:none;font-size:.8rem}
-.links a:hover{color:var(--text);border-color:var(--muted)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:8px 0}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.85rem;margin:10px 0 14px}
+.meta>span:not(#src){background:var(--bg);border-radius:999px;padding:6px 12px}
+.meta b{color:var(--text);font-size:1.05rem;font-weight:800}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{position:relative;padding:8px 12px 8px 30px;margin-bottom:6px;background:var(--bg);border-radius:12px;font-size:.93rem}
+li::before{content:"";position:absolute;left:12px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+#pros li::before{background:var(--good)}#cons li::before{background:var(--bad)}
+h3{margin:18px 0 0;font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.note{color:var(--muted);font-size:.82rem}
+#err{color:var(--bad);margin-top:10px;font-size:.92rem}
+#dbg{color:var(--muted);font-size:.8rem;word-break:break-word;margin-top:8px}
+.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.links a{padding:6px 12px;background:var(--bg);border-radius:999px;color:var(--muted);text-decoration:none;font-size:.82rem;font-weight:600}
+.links a:hover{color:var(--accent)}
+.key{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.key div{background:var(--bg);border-radius:16px;padding:12px 10px;text-align:center;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.key b{display:block;margin-top:4px;font-size:1.25rem;font-weight:800;letter-spacing:-.01em;text-transform:none;color:var(--text)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:8px 0}
 .grid div{font-size:.8rem;color:var(--muted)}
-.grid b{display:block;color:var(--text);font-size:.95rem;font-weight:500}
-.coin{font-weight:600;font-size:1rem;margin:0}
-.tw{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-details{margin-top:12px}
-summary{cursor:pointer;color:var(--muted);font-size:.8rem}
+.grid b{display:block;color:var(--text);font-size:.95rem;font-weight:600}
+.coin{font-weight:800;font-size:1.3rem;letter-spacing:-.01em;margin:0}
+.tw{margin-top:16px;padding:14px;background:var(--bg);border-radius:16px}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--muted);font-size:.85rem}
 </style>
 </head>
 <body>
@@ -63,6 +70,8 @@ summary{cursor:pointer;color:var(--muted);font-size:.8rem}
 
   <div class="card" id="mkt" hidden>
     <p class="coin" id="coin"></p>
+    <h3 style="margin:14px 0 0">5 dernières minutes</h3>
+    <div class="key" id="key"></div>
     <div class="grid" id="grid"></div>
     <div class="links" id="mlinks"></div>
   </div>
@@ -76,11 +85,11 @@ summary{cursor:pointer;color:var(--muted);font-size:.8rem}
 
   <div class="card" id="out" hidden>
     <p class="verdict" id="verdict"></p>
-    <div class="meta"><span>Score : <b id="score"></b>/100</span><span>Chance de percer : <b id="chance"></b></span><span id="src"></span></div>
+    <div class="meta"><span>Score <b id="score"></b>/100</span><span>Chance de percer <b id="chance"></b></span><span id="src"></span></div>
     <p id="summary" style="margin:0"></p>
     <h3>Points positifs</h3><ul id="pros"></ul>
     <h3>Signaux d’alerte</h3><ul id="cons"></ul>
-    <div class="tw" id="twa" hidden><h3 style="margin-top:0">Analyse du Twitter</h3><p id="twtxt" style="margin:0"></p></div>
+    <div class="tw" id="twa" hidden><h3 style="margin-top:0;margin-bottom:4px">Analyse du Twitter</h3><p id="twtxt" style="margin:0"></p></div>
   </div>
 
 </main>
@@ -202,18 +211,23 @@ summary{cursor:pointer;color:var(--muted);font-size:.8rem}
 
   function renderMarket(m){
     $("coin").textContent=(m.nom||"Coin sans nom")+(m.ticker?" ($"+m.ticker+")":"");
-    var g=$("grid");g.textContent="";
+    var g=$("grid");g.textContent="";var kb=$("key");kb.textContent="";
     var rows=[];
     var t5=(m.achats5m==null&&m.ventes5m==null)?null:(m.achats5m||0)+(m.ventes5m||0);
-    rows.push(["Achats / ventes 5 min",t5==null?"n/d":(m.achats5m||0)+" / "+(m.ventes5m||0)+(m.tronque5m?" (min.)":"")]);
-    rows.push(["Volume 5 min",m.volume5m!=null?money(m.volume5m):(m.volume5mSol!=null?m.volume5mSol.toFixed(2)+" SOL":"n/d")]);
-    rows.push(["Prix sur 5 min",m.changement5m!=null?(m.changement5m>0?"+":"")+Number(m.changement5m).toFixed(1)+" %":"n/d"]);
+    rows.push(["Achats / ventes",t5==null?"n/d":(m.achats5m||0)+" / "+(m.ventes5m||0)+(m.tronque5m?" (min.)":"")]);
+    rows.push(["Volume",m.volume5m!=null?money(m.volume5m):(m.volume5mSol!=null?m.volume5mSol.toFixed(2)+" SOL":"n/d")]);
+    rows.push(["Prix",m.changement5m!=null?(m.changement5m>0?"+":"")+Number(m.changement5m).toFixed(1)+" %":"n/d"]);
     rows=rows.concat([["Market cap",money(m.marketCap)],["Liquidité",money(m.liquidite)],["Volume 24 h",money(m.volume24h)],["Âge",ageOf(m.creeLe)],
       ["Achats / ventes 24 h",(m.achats24h==null&&m.ventes24h==null)?"n/d":(m.achats24h||0)+" / "+(m.ventes24h||0)],["Statut",m.statut||"n/d"]]);
     if(m.replies!=null)rows.push(["Commentaires pump.fun",String(m.replies)]);
     rows.push(["Source",m.source]);
-    rows.forEach(function(p){
-      var d=document.createElement("div");d.textContent=p[0];var b=document.createElement("b");b.textContent=p[1];d.appendChild(b);g.appendChild(d);});
+    rows.forEach(function(p,i){
+      var d=document.createElement("div");d.textContent=p[0];var b=document.createElement("b");b.textContent=p[1];d.appendChild(b);
+      if(i<3){
+        if(i===0&&t5){b.className=(m.achats5m/t5>=0.5)?"good":"bad";}
+        if(i===2&&m.changement5m!=null){b.className=m.changement5m>=0?"good":"bad";}
+        kb.appendChild(d);
+      }else g.appendChild(d);});
     var L=[];if(m.twitter)L.push(["Twitter",m.twitter]);if(m.site)L.push(["Site",m.site]);if(m.telegram)L.push(["Telegram",m.telegram]);if(m.lien)L.push([m.source,m.lien]);
     addLinks($("mlinks"),L);
     if(!m.twitter){var n=document.createElement("span");n.className="note";n.textContent="Aucun Twitter renseigné pour ce coin.";$("mlinks").appendChild(n);}
