@@ -5,51 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Analyseur de coin</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--text:#14171a;--muted:#5b6670;--line:#dde2e7;--accent:#2563eb;--good:#16a34a;--mid:#d97706;--bad:#dc2626;
+:root{--bg:#fafafa;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--line:#e6e6e6;--accent:#1a1a1a;--good:#2f7d4f;--mid:#8a6d1f;--bad:#a63a3a;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--card:#171d24;--text:#e8ecf0;--muted:#9aa6b2;--line:#2a323b;--accent:#5b8def}}
-:root[data-theme="dark"]{--bg:#0f1318;--card:#171d24;--text:#e8ecf0;--muted:#9aa6b2;--line:#2a323b;--accent:#5b8def}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--card:#181818;--text:#ececec;--muted:#8d8d8d;--line:#2a2a2a;--accent:#ececec}}
+:root[data-theme="dark"]{--bg:#111;--card:#181818;--text:#ececec;--muted:#8d8d8d;--line:#2a2a2a;--accent:#ececec}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:1.4rem;margin:0 0 4px}
-p.sub{color:var(--muted);margin:0 0 18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
-input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
-button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
-button:disabled{opacity:.6;cursor:wait}
-button.alt{background:transparent;color:var(--accent);border:1px solid var(--accent);margin:0 0 6px}
-.verdict{font-size:1.5rem;font-weight:800;margin:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:28px 16px 40px}
+h1{font-size:1.1rem;font-weight:600;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 4px}
+input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font:inherit}
+input:focus{outline:1px solid var(--muted);border-color:var(--muted)}
+button{width:100%;margin-top:12px;padding:10px;border:0;border-radius:4px;background:var(--accent);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+button.alt{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:400;margin:0 0 8px}
+.verdict{font-size:1.2rem;font-weight:600;margin:0}
 .good{color:var(--good)}.mid{color:var(--mid)}.bad{color:var(--bad)}
-.meta{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);margin:6px 0 10px}
-.meta b{color:var(--text)}
-ul{margin:6px 0 0;padding-left:20px}
-h3{margin:14px 0 2px;font-size:.95rem}
-.note{color:var(--muted);font-size:.82rem}
-#err{color:var(--bad);margin-top:10px}
-#dbg{color:var(--muted);font-size:.8rem;word-break:break-word;margin-top:6px}
-.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.links a{padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--accent);text-decoration:none;font-size:.85rem}
+.meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin:4px 0 10px}
+.meta b{color:var(--text);font-weight:600}
+ul{margin:4px 0 0;padding-left:18px}
+h3{margin:14px 0 2px;font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.note{color:var(--muted);font-size:.8rem}
+#err{color:var(--bad);margin-top:10px;font-size:.9rem}
+#dbg{color:var(--muted);font-size:.78rem;word-break:break-word;margin-top:6px}
+.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.links a{padding:3px 9px;border:1px solid var(--line);border-radius:4px;color:var(--muted);text-decoration:none;font-size:.8rem}
+.links a:hover{color:var(--text);border-color:var(--muted)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:8px 0}
-.grid div{font-size:.88rem;color:var(--muted)}
-.grid b{display:block;color:var(--text);font-size:1rem}
-.coin{font-weight:800;font-size:1.15rem;margin:0}
+.grid div{font-size:.8rem;color:var(--muted)}
+.grid b{display:block;color:var(--text);font-size:.95rem;font-weight:500}
+.coin{font-weight:600;font-size:1rem;margin:0}
 .tw{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 details{margin-top:12px}
-summary{cursor:pointer;color:var(--muted);font-size:.88rem}
+summary{cursor:pointer;color:var(--muted);font-size:.8rem}
 </style>
 </head>
 <body>
 <main>
   <h1>Analyseur de coin</h1>
-  <p class="sub">Colle le CA : la page récupère les données du coin puis l’analyse ce qui s’est passé sur les 5 dernières minutes.</p>
 
   <div class="card">
-    <button class="alt" id="paste" type="button">📋 Coller le CA depuis le presse-papiers</button>
-    <label for="ca">Adresse du contrat (CA)</label>
-    <input id="ca" placeholder="Colle le CA ici" autocomplete="off" spellcheck="false">
+    <button class="alt" id="paste" type="button">Coller le CA</button>
+    <input id="ca" type="hidden">
     <div class="links" id="links"></div>
     <button id="go">Analyser</button>
     <div id="err" role="alert"></div>
@@ -84,7 +83,6 @@ summary{cursor:pointer;color:var(--muted);font-size:.88rem}
     <div class="tw" id="twa" hidden><h3 style="margin-top:0">Analyse du Twitter</h3><p id="twtxt" style="margin:0"></p></div>
   </div>
 
-  <p class="note">Ce n’est pas un conseil financier : personne ne peut prédire qu’un coin va percer. Ne mise que ce que tu peux perdre.</p>
 </main>
 <script>
 (function(){
@@ -216,7 +214,7 @@ summary{cursor:pointer;color:var(--muted);font-size:.88rem}
     rows.push(["Source",m.source]);
     rows.forEach(function(p){
       var d=document.createElement("div");d.textContent=p[0];var b=document.createElement("b");b.textContent=p[1];d.appendChild(b);g.appendChild(d);});
-    var L=[];if(m.twitter)L.push(["🪶 Ouvrir le Twitter",m.twitter]);if(m.site)L.push(["Site",m.site]);if(m.telegram)L.push(["Telegram",m.telegram]);if(m.lien)L.push([m.source,m.lien]);
+    var L=[];if(m.twitter)L.push(["Twitter",m.twitter]);if(m.site)L.push(["Site",m.site]);if(m.telegram)L.push(["Telegram",m.telegram]);if(m.lien)L.push([m.source,m.lien]);
     addLinks($("mlinks"),L);
     if(!m.twitter){var n=document.createElement("span");n.className="note";n.textContent="Aucun Twitter renseigné pour ce coin.";$("mlinks").appendChild(n);}
     $("mkt").hidden=false;
@@ -353,7 +351,7 @@ summary{cursor:pointer;color:var(--muted);font-size:.88rem}
   caIn.addEventListener("paste",function(){setTimeout(function(){showLinks();if(chainOf(caIn.value.trim()))run();},50);});
   $("paste").addEventListener("click",async function(){
     var t="";
-    try{t=(await navigator.clipboard.readText()).trim();}catch(e){err.textContent="Le navigateur bloque ce bouton : colle avec Ctrl+V (ou appui long) dans le champ.";return;}
+    try{t=(await navigator.clipboard.readText()).trim();}catch(e){t=(window.prompt("Colle le CA ici")||"").trim();if(!t)return;}
     if(chainOf(t)){caIn.value=t;showLinks();run();}
     else err.textContent="Ce n’est pas une adresse de contrat valide.";
   });
