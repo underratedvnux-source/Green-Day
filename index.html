@@ -50,6 +50,10 @@ button.sec{background:var(--bg);color:var(--accent);box-shadow:none;border:1px s
 #xtxt{margin:6px 0 0;white-space:pre-wrap}
 #xpros li::before{background:var(--good)}#xcons li::before{background:var(--bad)}
 #xchips span{padding:6px 12px;background:var(--bg);border-radius:999px;color:var(--text);font-size:.82rem;font-weight:600}
+textarea.xpaste{display:block;width:100%;height:56px;min-height:56px;margin:20px 0 4px;padding:16px 20px;text-align:center;background:var(--bg);color:var(--text);border:1.5px dashed var(--line);border-radius:999px;font:inherit;font-weight:600;line-height:24px;resize:none;overflow:hidden;cursor:text}
+textarea.xpaste::placeholder{color:var(--text);opacity:1;font-weight:600}
+textarea.xpaste:focus{outline:none;border-color:var(--accent)}
+textarea.xpaste:not(:placeholder-shown){text-align:left;font-weight:400;font-size:.8rem;line-height:1.3;color:var(--muted);padding:10px 16px;border-radius:18px}
 details{margin-top:14px}
 summary{cursor:pointer;color:var(--muted);font-size:.85rem}
 </style>
@@ -65,8 +69,7 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     <div id="err" role="alert"></div>
     <div class="links" id="links"></div>
     <div id="dbg"></div>
-    <button class="alt" id="xpaste" type="button" style="margin-top:20px">Coller X</button>
-    <textarea id="xin" hidden></textarea>
+    <textarea id="xin" class="xpaste" placeholder="Coller X" spellcheck="false" rows="1"></textarea>
     <button class="sec" id="xgo" type="button">Analyser le Twitter</button>
     <div id="xerr" class="note" role="alert"></div>
     <details id="keybox">
@@ -81,13 +84,13 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     <p class="coin">Analyse du Twitter</p>
     <p class="verdict" id="xverdict" style="font-size:1.4rem;margin-top:6px"></p>
     <div class="meta"><span>Score <b id="xscore"></b>/100</span><span>Ton <b id="xton"></b></span></div>
-    <h3 style="margin-top:4px">Narrative</h3>
+    <div class="tw" id="xai" hidden style="margin-top:4px"><h3 style="margin-top:0;margin-bottom:4px">Résumé en français</h3><p id="xaitxt" style="margin:0;white-space:pre-wrap"></p><p class="note" id="xaimode" style="margin:8px 0 0"></p></div>
+    <h3 style="margin-top:14px">Narrative</h3>
     <p id="xtxt"></p>
     <div class="links" id="xchips"></div>
     <h3>Points positifs</h3><ul id="xpros"></ul>
     <h3>Signaux d’alerte</h3><ul id="xcons"></ul>
-    <div class="tw" id="xai" hidden><h3 style="margin-top:0;margin-bottom:4px">Résumé IA</h3><p id="xaitxt" style="margin:0;white-space:pre-wrap"></p></div>
-    <p class="note" id="xstats" style="margin:14px 0 0"></p>
+        <p class="note" id="xstats" style="margin:14px 0 0"></p>
   </div>
 
   <div class="card" id="mkt" hidden>
@@ -429,7 +432,64 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     return {score:sc,verdict:verdict,cls:sc>=65?"good":sc>=40?"mid":"bad",ton:ton,narrative:parts.join(" "),mots:top,pos:pos,al:al,
       stats:nW+" mots · "+hash.length+" hashtags · "+cash.length+" cashtags · "+ment.length+" mentions · "+urls.length+" liens · "+emo.length+" emojis. Analyse automatique par mots-clés : elle repère des signaux, elle ne comprend pas le vrai sens des tweets."};
   }
+  function isFrench(raw){
+    var t=" "+norm(raw).replace(/[^a-z']+/g," ")+" ";
+    var fr=(t.match(/ (le|la|les|des|une|est|pour|dans|avec|que|qui|pas|sur|nous|vous|mais) /g)||[]).length;
+    var en=(t.match(/ (the|and|for|that|this|with|is|to|of|you|are|it|we|in) /g)||[]).length;
+    return fr>en;
+  }
+  /* Résumé « extractif » : garde les phrases les plus informatives, dans la langue d’origine */
+  function extraits(raw){
+    var parts=raw.split(/(?<=[.!?])\s+|\n+/).map(function(x){return x.trim();}).filter(function(x){return x.length>=25&&x.length<=300&&!/^https?:\/\/\S+$/.test(x);});
+    var seen={},list=[];
+    parts.forEach(function(p){var k=norm(p);if(!seen[k]){seen[k]=1;list.push(p);}});
+    if(!list.length)return "";
+    var freq={};
+    (norm(raw).match(/[a-z]{4,}/g)||[]).forEach(function(w){if(STOP.indexOf(w)<0)freq[w]=(freq[w]||0)+1;});
+    var scored=list.map(function(p,i){
+      var np=norm(p),ws=np.match(/[a-z]{4,}/g)||[],sc=0;
+      ws.forEach(function(w){sc+=freq[w]||0;});
+      sc=sc/Math.sqrt(ws.length||1)+total(hits(GOOD,np))*3+total(hits(HYPE,np))*1.5+(/\$[A-Za-z]/.test(p)?2:0);
+      return {p:p,i:i,sc:sc};
+    });
+    scored.sort(function(a,b){return b.sc-a.sc;});
+    return scored.slice(0,4).sort(function(a,b){return a.i-b.i;}).map(function(x){return "• "+x.p;}).join("\n");
+  }
   function canUseAI(){return !!(keyIn.value.trim()||(window.claude&&typeof window.claude.use==="function"));}
+  function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error("délai dépassé"));},ms);})]);}
+  /* IA intégrée au navigateur (Chrome récent) : gratuite, sans clé */
+  async function onDevice(raw,fr){
+    if(typeof Summarizer==="undefined")return null;
+    var sm=await Summarizer.create({type:"key-points",format:"plain-text",length:"medium",
+      expectedInputLanguages:[fr?"fr":"en"],outputLanguage:fr?"fr":"en",expectedContextLanguages:["en"]});
+    var out=await sm.summarize(raw.slice(0,8000));
+    try{sm.destroy();}catch(e){}
+    if(!out)return null;
+    if(fr)return {text:out,fr:true};
+    if(typeof Translator!=="undefined"){
+      try{
+        var tr=await Translator.create({sourceLanguage:"en",targetLanguage:"fr"});
+        var o2=await tr.translate(out);
+        try{tr.destroy();}catch(e){}
+        if(o2)return {text:o2,fr:true};
+      }catch(e){}
+    }
+    return {text:out,fr:false};
+  }
+  async function summarizeFr(raw){
+    var fr=isFrench(raw);
+    if(canUseAI()){
+      try{var r=await resumeX(raw);if(r)return {text:r,mode:"Résumé rédigé par l’IA."};}catch(e){}
+    }
+    try{
+      var d=await withTimeout(onDevice(raw,fr),45000);
+      if(d&&d.text)return {text:d.text,mode:"Résumé par l’IA intégrée au navigateur"+(d.fr?".":" (en anglais : traduction indisponible).")};
+    }catch(e){}
+    var ex=extraits(raw);
+    return {text:ex||"Texte trop court pour en tirer un résumé.",
+      mode:fr?"Extraits clés du texte collé.":"Extraits clés du texte collé, dans leur langue d’origine. Pour un vrai résumé en français sans clé, ouvre la page dans Chrome (IA intégrée) ; sinon, ajoute une clé API."};
+  }
+  var xRun=0;
   async function runX(){
     var xe=$("xerr"),btn=$("xgo"),t=$("xin").value.trim();
     xe.textContent="";$("xsum").hidden=true;$("xai").hidden=true;
@@ -441,20 +501,16 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     a.mots.forEach(function(w){var sp=document.createElement("span");sp.textContent=w;ch.appendChild(sp);});
     fill("xpros",a.pos);fill("xcons",a.al);$("xstats").textContent=a.stats;
     $("xsum").hidden=false;
-    /* Bonus facultatif : si une IA est disponible (clé ou accès intégré), on ajoute un résumé rédigé */
-    if(canUseAI()){
-      btn.disabled=true;btn.textContent="Résumé IA en cours…";
-      try{var r=await resumeX(t);if(r){$("xaitxt").textContent=r;$("xai").hidden=false;}}catch(e){}
-      finally{btn.disabled=false;btn.textContent="Analyser le Twitter";}
-    }
+    var my=++xRun;
+    $("xaitxt").textContent="Résumé en cours…";$("xaimode").textContent="";$("xai").hidden=false;
+    btn.disabled=true;btn.textContent="Résumé en cours…";
+    try{
+      var sm=await summarizeFr(t);
+      if(my===xRun){$("xaitxt").textContent=sm.text;$("xaimode").textContent=sm.mode;}
+    }catch(e){if(my===xRun)$("xaitxt").textContent="Résumé indisponible.";}
+    finally{if(my===xRun){btn.disabled=false;btn.textContent="Analyser le Twitter";}}
   }
   $("xgo").addEventListener("click",runX);
-  $("xpaste").addEventListener("click",async function(){
-    var t="";
-    try{t=(await navigator.clipboard.readText()).trim();}catch(e){t=(window.prompt("Colle le texte du Twitter ici")||"").trim();if(!t)return;}
-    if(t.length<10){$("xerr").textContent="Le presse-papiers ne contient pas de texte du Twitter.";return;}
-    $("xin").value=t;runX();
-  });
   $("xin").addEventListener("paste",function(){setTimeout(runX,60);});
 
   function renderResult(r){
