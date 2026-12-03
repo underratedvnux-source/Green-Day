@@ -61,13 +61,14 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
   <div class="card">
     <button class="alt" id="paste" type="button">Coller le CA</button>
     <input id="ca" type="hidden">
-    <textarea id="xin" placeholder="Coller X" spellcheck="false"></textarea>
+    <button class="sec" id="go" type="button">Analyser le CA</button>
+    <div id="err" role="alert"></div>
+    <div class="links" id="links"></div>
+    <div id="dbg"></div>
+    <button class="alt" id="xpaste" type="button" style="margin-top:20px">Coller X</button>
+    <textarea id="xin" hidden></textarea>
     <button class="sec" id="xgo" type="button">Analyser le Twitter</button>
     <div id="xerr" class="note" role="alert"></div>
-    <div class="links" id="links"></div>
-    <button id="go">Analyser</button>
-    <div id="err" role="alert"></div>
-    <div id="dbg"></div>
     <details id="keybox">
       <summary>Activer l’analyse IA (clé API Anthropic)</summary>
       <label for="key">Clé API (gardée uniquement dans ce navigateur)</label>
@@ -448,6 +449,12 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     }
   }
   $("xgo").addEventListener("click",runX);
+  $("xpaste").addEventListener("click",async function(){
+    var t="";
+    try{t=(await navigator.clipboard.readText()).trim();}catch(e){t=(window.prompt("Colle le texte du Twitter ici")||"").trim();if(!t)return;}
+    if(t.length<10){$("xerr").textContent="Le presse-papiers ne contient pas de texte du Twitter.";return;}
+    $("xin").value=t;runX();
+  });
   $("xin").addEventListener("paste",function(){setTimeout(runX,60);});
 
   function renderResult(r){
@@ -498,7 +505,7 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
       else err.textContent="Aucune donnée trouvée pour ce CA et IA indisponible : rien à analyser.";
     }finally{
       dbg.textContent=notes.join(" ");
-      go.disabled=false;go.textContent="Analyser";
+      go.disabled=false;go.textContent="Analyser le CA";
     }
   }
 
@@ -507,7 +514,7 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
   $("paste").addEventListener("click",async function(){
     var t="";
     try{t=(await navigator.clipboard.readText()).trim();}catch(e){t=(window.prompt("Colle le CA ici")||"").trim();if(!t)return;}
-    if(chainOf(t)){caIn.value=t;showLinks();run();}
+    if(chainOf(t)){caIn.value=t;showLinks();}
     else err.textContent="Ce n’est pas une adresse de contrat valide.";
   });
   go.addEventListener("click",run);
