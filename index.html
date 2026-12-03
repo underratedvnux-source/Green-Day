@@ -47,7 +47,9 @@ h3{margin:18px 0 0;font-size:.75rem;font-weight:700;color:var(--muted);text-tran
 .tw{margin-top:16px;padding:14px;background:var(--bg);border-radius:16px}
 textarea{width:100%;min-height:92px;margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
 button.sec{background:var(--bg);color:var(--accent);box-shadow:none;border:1px solid var(--line);margin-top:8px;padding:11px;font-size:.92rem}
-#xtxt{margin:0;white-space:pre-wrap}
+#xtxt{margin:6px 0 0;white-space:pre-wrap}
+#xpros li::before{background:var(--good)}#xcons li::before{background:var(--bad)}
+#xchips span{padding:6px 12px;background:var(--bg);border-radius:999px;color:var(--text);font-size:.82rem;font-weight:600}
 details{margin-top:14px}
 summary{cursor:pointer;color:var(--muted);font-size:.85rem}
 </style>
@@ -60,7 +62,7 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     <button class="alt" id="paste" type="button">Coller le CA</button>
     <input id="ca" type="hidden">
     <textarea id="xin" placeholder="Coller X" spellcheck="false"></textarea>
-    <button class="sec" id="xgo" type="button">Résumer le Twitter</button>
+    <button class="sec" id="xgo" type="button">Analyser le Twitter</button>
     <div id="xerr" class="note" role="alert"></div>
     <div class="links" id="links"></div>
     <button id="go">Analyser</button>
@@ -75,8 +77,16 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
   </div>
 
   <div class="card" id="xsum" hidden>
-    <p class="coin" style="margin-bottom:8px">Résumé du Twitter</p>
+    <p class="coin">Analyse du Twitter</p>
+    <p class="verdict" id="xverdict" style="font-size:1.4rem;margin-top:6px"></p>
+    <div class="meta"><span>Score <b id="xscore"></b>/100</span><span>Ton <b id="xton"></b></span></div>
+    <h3 style="margin-top:4px">Narrative</h3>
     <p id="xtxt"></p>
+    <div class="links" id="xchips"></div>
+    <h3>Points positifs</h3><ul id="xpros"></ul>
+    <h3>Signaux d’alerte</h3><ul id="xcons"></ul>
+    <div class="tw" id="xai" hidden><h3 style="margin-top:0;margin-bottom:4px">Résumé IA</h3><p id="xaitxt" style="margin:0;white-space:pre-wrap"></p></div>
+    <p class="note" id="xstats" style="margin:14px 0 0"></p>
   </div>
 
   <div class="card" id="mkt" hidden>
@@ -337,18 +347,108 @@ summary{cursor:pointer;color:var(--muted);font-size:.85rem}
     }
     return String(text||"").trim();
   }
-  $("xgo").addEventListener("click",async function(){
+  /* Analyse du texte du Twitter, sans IA ni clé : détection de mots-clés et de motifs */
+  function norm(t){return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
+  function esc(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+  function hits(list,txt){
+    var out=[];
+    list.forEach(function(term){
+      var m=txt.match(new RegExp("(?<![a-z0-9])"+esc(term)+"(?![a-z0-9])","g"));
+      if(m)out.push([term,m.length]);
+    });
+    return out;
+  }
+  function total(h){return h.reduce(function(a,p){return a+p[1];},0);}
+  function names(h,n){return h.slice(0,n).map(function(p){return p[0];});}
+  var HYPE=["moon","mooning","100x","1000x","10x","50x","x100","x10","gem","pump","lfg","aping","send it","millionaire","millionnaire","parabolic","last chance","derniere chance","don't miss","dont miss","next big","early","financial freedom","liberte financiere","generational wealth","lambo","ath"];
+  var SCAM=["airdrop","giveaway","dm me","dm for","whitelist","presale","guaranteed","garanti","garantie","risk free","risk-free","sans risque","double your","free money","claim now","send eth","send sol","connect wallet"];
+  var GOOD=["audit","audite","roadmap","team","equipe","partnership","partenariat","launch","lancement","utility","utilite","product","produit","github","burn","burned","locked","renounced","doxxed","doxx","mainnet","release","update","mise a jour","docs","whitepaper","integration"];
+  var WARN=["rug","rugged","scam","dev sold","honeypot","dumped","fake","arnaque","bundle","bundled","sniped"];
+  var THEMES=[
+    ["animaux / mascotte",["dog","doge","cat","frog","pepe","chien","chat","grenouille","monkey","singe","bear","bull","pup","puppy","shiba","penguin","pingouin"]],
+    ["politique / actualité",["trump","biden","president","election","elon","musk","maga","government","gouvernement","politique","white house"]],
+    ["IA / technologie",["ai","agent","agents","gpt","llm","bot","robot","intelligence artificielle","neural","tech"]],
+    ["humour / culture meme",["meme","memes","lol","lmao","joke","funny","degen","based","wojak","chad","blague","mdr","ptdr","viral"]],
+    ["célébrité / influenceur",["celebrity","streamer","youtuber","kol","influencer","influenceur","tiktok","famous","celebre"]],
+    ["jeux / metaverse",["game","gaming","nft","metaverse","jeu","jeux","play"]],
+    ["communauté",["community","communaute","cto","takeover","holders","family","famille","gm","gn","fam"]],
+    ["produit / utilité",["utility","utilite","product","produit","app","platform","plateforme","protocol","defi","swap","staking"]]
+  ];
+  var STOP=("les des une est pas que qui pour dans avec sur par plus mais son ses ces cette comme tout tous elle ils nous vous sont etre avoir fait tres aussi donc encore entre sans sous chez leur leurs meme "+
+    "the and for that this with have from your you are was were not but all can will just they them their what when who has had its our out get got now like about more than then into over also been being there here "+
+    "https http www com twitter status html amp").split(" ");
+  function analyseX(raw){
+    var txt=norm(raw),words=raw.split(/\s+/).filter(Boolean);
+    var nW=words.length;
+    var hash=raw.match(/#[\p{L}\p{N}_]+/gu)||[],cash=raw.match(/\$[A-Za-z][A-Za-z0-9]{1,9}\b/g)||[];
+    var urls=raw.match(/https?:\/\/\S+/g)||[],ment=raw.match(/@[A-Za-z0-9_]{1,15}/g)||[];
+    var emo=raw.match(/\p{Extended_Pictographic}/gu)||[];
+    var excl=(raw.match(/!/g)||[]).length;
+    var letters=raw.replace(/[^A-Za-zÀ-ÿ]/g,""),caps=letters.length?(raw.replace(/[^A-ZÀ-Ý]/g,"").length/letters.length):0;
+    var lines=raw.split(/\n+/).map(function(l){return l.trim().toLowerCase();}).filter(function(l){return l.length>15;});
+    var uniq={};lines.forEach(function(l){uniq[l]=1;});
+    var dup=lines.length>=4?1-Object.keys(uniq).length/lines.length:0;
+    var hype=hits(HYPE,txt),scam=hits(SCAM,txt),good=hits(GOOD,txt),warn=hits(WARN,txt);
+    hype.sort(function(a,b){return b[1]-a[1];});
+    var th=THEMES.map(function(t){var h=hits(t[1],txt);return [t[0],total(h)];}).filter(function(x){return x[1]>0;});
+    th.sort(function(a,b){return b[1]-a[1];});
+    var freq={};
+    (txt.match(/[a-z]{4,}/g)||[]).forEach(function(w){if(STOP.indexOf(w)<0)freq[w]=(freq[w]||0)+1;});
+    var top=Object.keys(freq).filter(function(w){return freq[w]>=2;}).sort(function(a,b){return freq[b]-freq[a];}).slice(0,8);
+
+    var nHype=total(hype),nScam=total(scam),nGood=total(good),nWarn=total(warn);
+    var dens=nW?(nHype+emo.length*0.5+excl*0.5)/nW:0;
+    var ton=dens>0.08||nHype>=4?"très hype / promotionnel":(nGood>nHype&&nGood>=2?"factuel":(dens>0.03||nHype>=2?"enthousiaste":"neutre"));
+
+    var sc=50,pos=[],al=[];
+    if(nW<30){al.push("Très peu de texte collé ("+nW+" mots) : l’analyse reste fragile.");sc-=5;}
+    if(nGood>=1){sc+=Math.min(18,nGood*5);pos.push("Éléments concrets cités : "+names(good,5).join(", ")+".");}
+    else al.push("Aucun élément concret mentionné (produit, équipe, audit, roadmap).");
+    if(th.length){sc+=6;pos.push("Un thème identifiable : "+th[0][0]+".");}else{sc-=8;al.push("Aucun thème ou narrative claire ne ressort.");}
+    if(nScam>0){sc-=Math.min(30,nScam*12);al.push("Vocabulaire typique d’arnaque ou de farming : "+names(scam,4).join(", ")+".");}
+    if(nHype>=4){sc-=Math.min(16,nHype*2);al.push("Beaucoup de promesses de gains / hype : "+names(hype,4).join(", ")+".");}
+    if(nWarn>0){sc-=Math.min(20,nWarn*6);al.push("Des mots d’alerte apparaissent dans le texte : "+names(warn,4).join(", ")+".");}
+    if(caps>0.35&&letters.length>40){sc-=6;al.push("Texte très souvent en majuscules (ton criard).");}
+    if(dup>=0.3){sc-=10;al.push("Contenu très répétitif ("+Math.round(dup*100)+" % de lignes en double) : possible spam ou bots.");}
+    if(excl>=Math.max(6,nW*0.05)){sc-=4;al.push("Beaucoup de points d’exclamation.");}
+    if(urls.length>0&&nW>0&&urls.length/nW>0.1){al.push("Beaucoup de liens par rapport au texte.");sc-=3;}
+    if(!al.length)al.push("Aucun signal d’alerte détecté par mots-clés.");
+    if(!pos.length)pos.push("Rien de clairement positif détecté.");
+    sc=Math.max(0,Math.min(100,Math.round(sc)));
+
+    var parts=[];
+    parts.push(th.length?("La narrative tourne autour de : "+th.slice(0,2).map(function(x){return x[0];}).join(" et ")+"."):"Aucune narrative claire ne ressort du texte : pas de thème identifiable.");
+    parts.push("Le ton est "+ton+".");
+    if(nHype>0)parts.push("Arguments de hype repérés : "+names(hype,4).join(", ")+".");
+    if(nGood>0)parts.push("Quelques éléments concrets sont évoqués ("+names(good,4).join(", ")+").");
+    else parts.push("Aucun élément concret (produit, équipe, audit) n’est mentionné : la narrative repose surtout sur la spéculation.");
+    var tags=cash.concat(hash).filter(function(v,i,a){return a.indexOf(v)===i;}).slice(0,5);
+    if(tags.length)parts.push("Tags utilisés : "+tags.join(", ")+".");
+    var verdict=sc>=65?"Narrative plutôt solide":sc>=40?"Narrative moyenne":"Narrative faible ou risquée";
+    return {score:sc,verdict:verdict,cls:sc>=65?"good":sc>=40?"mid":"bad",ton:ton,narrative:parts.join(" "),mots:top,pos:pos,al:al,
+      stats:nW+" mots · "+hash.length+" hashtags · "+cash.length+" cashtags · "+ment.length+" mentions · "+urls.length+" liens · "+emo.length+" emojis. Analyse automatique par mots-clés : elle repère des signaux, elle ne comprend pas le vrai sens des tweets."};
+  }
+  function canUseAI(){return !!(keyIn.value.trim()||(window.claude&&typeof window.claude.use==="function"));}
+  async function runX(){
     var xe=$("xerr"),btn=$("xgo"),t=$("xin").value.trim();
-    xe.textContent="";$("xsum").hidden=true;
+    xe.textContent="";$("xsum").hidden=true;$("xai").hidden=true;
     if(t.length<10){xe.textContent="Colle d’abord le texte du Twitter dans la case.";return;}
-    btn.disabled=true;btn.textContent="Résumé en cours…";
-    try{
-      var out2=await resumeX(t);
-      if(!out2)throw new Error("réponse vide");
-      $("xtxt").textContent=out2;$("xsum").hidden=false;
-    }catch(e){xe.textContent="Résumé impossible : "+((e&&e.message)?e.message:e)+".";}
-    finally{btn.disabled=false;btn.textContent="Résumer le Twitter";}
-  });
+    var a=analyseX(t);
+    $("xverdict").textContent=a.verdict;$("xverdict").className="verdict "+a.cls;
+    $("xscore").textContent=a.score;$("xton").textContent=a.ton;$("xtxt").textContent=a.narrative;
+    var ch=$("xchips");ch.textContent="";
+    a.mots.forEach(function(w){var sp=document.createElement("span");sp.textContent=w;ch.appendChild(sp);});
+    fill("xpros",a.pos);fill("xcons",a.al);$("xstats").textContent=a.stats;
+    $("xsum").hidden=false;
+    /* Bonus facultatif : si une IA est disponible (clé ou accès intégré), on ajoute un résumé rédigé */
+    if(canUseAI()){
+      btn.disabled=true;btn.textContent="Résumé IA en cours…";
+      try{var r=await resumeX(t);if(r){$("xaitxt").textContent=r;$("xai").hidden=false;}}catch(e){}
+      finally{btn.disabled=false;btn.textContent="Analyser le Twitter";}
+    }
+  }
+  $("xgo").addEventListener("click",runX);
+  $("xin").addEventListener("paste",function(){setTimeout(runX,60);});
 
   function renderResult(r){
     var v=$("verdict");
