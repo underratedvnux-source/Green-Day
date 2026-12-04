@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spider</title>
+<title>LexiSpider</title>
 <style>
 :root{color-scheme:light;--bg:#fff;--card:#fff;--line:#e5e7eb;--text:#111;--muted:#6b7280}
 *{box-sizing:border-box}
@@ -33,14 +33,27 @@ h3{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mu
 .ov{position:fixed;inset:0;z-index:50;background:#fff}.cl{position:absolute;top:12px;right:12px;z-index:2}
 #sp .body{pointer-events:auto;cursor:grab;touch-action:none}
 body.drag,body.drag *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+
+*{-webkit-tap-highlight-color:transparent}
+button,.file,textarea,.dd *{outline:none}
+button:focus-visible,.file:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px #111}
+textarea:focus{border-color:#111}
+.dd{position:relative}
+.dd>button{background:#fff;color:#111;display:inline-flex;align-items:center;gap:10px}
+.ddm{position:absolute;left:0;top:calc(100% + 6px);min-width:100%;z-index:20;background:#fff;border:1px solid #111;border-radius:16px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.ddm div{padding:8px 14px;border-radius:12px;font-size:.9rem;font-weight:600;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.ddm div:hover{background:#f3f4f6}
+.ddm div.on{background:#111;color:#fff}
 [hidden]{display:none!important}
 </style></head><body><main>
-<h1>Spider</h1>
+<h1>LexiSpider</h1>
 <div class="card">
   <textarea id="t" placeholder="Colle un texte, dans n’importe quelle langue…"></textarea>
   <div class="row">
     <label class="file">Choisir un fichier<input id="f" type="file" hidden accept=".txt,.md,.csv,.json,.html,.xml,.srt,.log,.pdf,text/*"></label>
-    <select id="spd"><option value="100">Lente</option><option value="200" selected>Normale</option><option value="450">Rapide</option></select>
+    <div class="dd" id="ddw"><button type="button" id="ddb" aria-haspopup="listbox" aria-expanded="false"><span id="ddl">Normale</span><svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="ddm" id="ddm" role="listbox" hidden><div role="option" data-v="100">Lente</div><div role="option" data-v="200" class="on">Normale</div><div role="option" data-v="450">Rapide</div></div>
+      <input type="hidden" id="spd" value="200"></div>
     <button class="go" id="go">Analyser</button>
     <button id="skip" hidden>Passer</button>
   </div>
@@ -65,6 +78,17 @@ const isFr=t=>{const n=" "+norm(t).replace(/[^a-z']+/g," ")+" ";return (n.match(
 const NUM=/\d/,DATE=/\b(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+\d{4})/i;
 const KEY=/(en conclusion|conclusion|finalement|important|essentiel|risque|danger|attention|doit|devra|obligatoire|interdit|urgent|principal|objectif)/;
 const COL=["#facc15","#22d3ee","#34d399","#a78bfa","#f472b6"];
+
+
+/* ---------- menu de vitesse personnalisé ---------- */
+(()=>{const b=$("ddb"),m=$("ddm");
+const close=()=>{m.hidden=true;b.setAttribute("aria-expanded","false");};
+b.onclick=e=>{e.stopPropagation();m.hidden=!m.hidden;b.setAttribute("aria-expanded",String(!m.hidden));};
+m.onclick=e=>{const o=e.target.closest("[data-v]");if(!o)return;
+  $("spd").value=o.dataset.v;$("ddl").textContent=o.textContent;
+  m.querySelectorAll("div").forEach(d=>d.classList.toggle("on",d===o));close();};
+document.addEventListener("click",close);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});})();
 
 /* ---------- lecture des fichiers ---------- */
 function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s);});}
